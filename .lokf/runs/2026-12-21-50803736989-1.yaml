@@ -1,0 +1,17 @@
+id: 50803736989-1
+workflow: knowledge-librarian
+trigger: schedule
+started_at: '2026-12-21T12:46:28Z'
+ended_at: '2026-12-21T12:47:30Z'
+commit: 78ab138bdf2f12d7d0ca0ff1dc9e3add68b0f510
+work_list: sha256:5d49ed57ad188c2b1526ff7f53ff43d5016926380cf1ef7a153a9ac622aeb3ae
+agents:
+- role: skill
+  name: ktl-librarian
+  version: 0.77.0
+- role: harness
+  name: npx -y @anthropic-ai/claude-code@2.1.281 --permission-mode dontAsk --allowedTools
+    Read,Edit(/.lokf/patch.yaml),Bash(git:*),Bash(uv:*),Bash(uvx:*),Bash(just:*),Bash(bash:*)
+agent_exit: 1
+outcome: agent_failed
+url: https://github.com/lmodel/dpv/actions/runs/50803736989/attempts/1
