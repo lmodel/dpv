@@ -142,7 +142,7 @@ def test_a_truncated_listing_cannot_finish(watch, capsys):
 @pytest.mark.parametrize(
     "error",
     [
-        urllib.error.URLError("refused"),
+        urllib.error.URLError(OSError("refused")),
         http.client.IncompleteRead(b""),
         EOFError("cut off"),
         ValueError("too large"),
@@ -153,7 +153,7 @@ def test_a_failed_check_is_reported_and_quoted(watch, capsys, error):
     answers = _answers(watch)
     answers["/releases/latest"] = error
     code, report = _run(watch, answers, capsys)
-    assert code == 1
+    assert code == (2 if watch._unanswered(error) else 1)
     assert "The latest release check could not finish" in report
 
 
@@ -180,3 +180,24 @@ def test_the_report_file_holds_what_is_printed(watch, capsys, tmp_path):
     code, report = _run(watch, _answers(watch), capsys, ["--report", str(target)])
     assert code == 0
     assert target.read_text(encoding="utf-8") == report
+
+
+@pytest.mark.parametrize(
+    ("err", "unanswered"),
+    [
+        (urllib.error.HTTPError("https://x.example", 403, "no", None, None), True),
+        (urllib.error.HTTPError("https://x.example", 429, "wait", None, None), True),
+        (urllib.error.HTTPError("https://x.example", 503, "busy", None, None), True),
+        (urllib.error.URLError(ConnectionRefusedError()), True),
+        (TimeoutError(), True),
+        (http.client.IncompleteRead(b""), True),
+        (urllib.error.HTTPError("https://x.example", 404, "gone", None, None), False),
+        (urllib.error.HTTPError("https://x.example", 302, "moved", None, None), False),
+        (urllib.error.URLError("refused a redirect"), False),
+        (ValueError("another shape"), False),
+        (FileNotFoundError("a pinned copy"), False),
+    ],
+)
+def test_which_failures_mean_no_answer(watch, err, unanswered):
+    """Only a source that refuses, is busy or breaks off did not answer."""
+    assert watch._unanswered(err) is unanswered
