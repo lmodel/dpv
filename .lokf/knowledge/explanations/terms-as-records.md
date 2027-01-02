@@ -19,9 +19,10 @@ sources:
   - id: changelog
     resource: CHANGELOG.md
     title: Changed
+    excerpt: "DPV states each concept as a class and as an instance, and 973 classes with no slots could not hold `hasPurpose: dpv:Marketing`."
 generated:
   by: process:ktl-librarian
-  at: "2026-11-05T14:57:48Z"
+  at: "2027-01-02T12:34:19Z"
 status: draft
 ---
 
@@ -33,7 +34,7 @@ So the concepts that terms are instances of are classes, and every term is a rec
 
 So `project/owl/` describes this schema, and `upstream/2.3/` is DPV's ontology.[^readme.md]
 
-The schema it replaced held 973 classes with no slots of their own, and enforced only `id`.[^changelog]
+The schema it replaced held 973 classes with no slots of their own.[^changelog]
 
 [^about.md]: docs/about.md, Terms are records
 [^readme.md]: README.md, What it models

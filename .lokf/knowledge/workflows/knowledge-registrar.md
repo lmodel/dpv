@@ -15,6 +15,9 @@ generated:
 status: draft
 references:
   - https://w3id.org/lmodel/dpv/knowledge/datasets/adapt-copy
+verified:
+  - by: process:ktl-librarian
+    at: "2027-01-02T12:34:19Z"
 ---
 
 # Knowledge registrar (knowledge-registrar.yaml)

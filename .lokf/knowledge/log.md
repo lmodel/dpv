@@ -1,5 +1,12 @@
 # Change Log
 
+## 2027-01-02
+
+* **Changed**: `datasets/example-purpose.md` now cites `.lokf/justfile` for the `lokf validate` claim. README.md's Knowledge Trust Ladder section never mentions `lokf validate`; it only names `just lokf-adapt` and `just lokf-adapt-check`, so the old citation named the wrong source.
+* **Changed**: `explanations/terms-as-records.md` drops the clause "and enforced only `id`". CHANGELOG.md's current 0.1.0 entry states only that the 973 classes held no slots of their own; it no longer says the schema enforced only `id`.
+* **Changed**: the `.lokf/scripts` exclusion reason now says the daily sync replaces it. `.github/workflows/knowledge-sync.yaml` runs on `cron: "10 4 * * *"`, each day, not weekly.
+* **Changed**: `knowledge-sync.yaml` runs daily, not weekly. Its own header says "Each day it reads the ktl pin..." and its trigger is `cron: "10 4 * * *"`. `CONTRIBUTING.md` still calls the same pull request weekly; that line is now stale but is host text this skill never edits.
+
 ## 2026-11-15
 
 * **Changed**: sources and text follow the move of `.github/release` to `.release`.

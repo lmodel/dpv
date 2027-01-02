@@ -52,7 +52,7 @@ exclusions:
   - resource: .lokf/schema/lokf.yaml
     reason: LOKF's schema, pinned by the sidecar.
   - resource: .lokf/scripts
-    reason: The sidecar's scripts, which the weekly sync replaces.
+    reason: The sidecar's scripts, which the daily sync replaces.
   - resource: .lokf/m365
     reason: The sidecar's Copilot skill builder and its instructions.
   - resource: .lokf/README.md
@@ -102,7 +102,7 @@ sources:
   - resource: pyproject.toml
 generated:
   by: process:ktl-librarian
-  at: "2026-11-15T20:56:52Z"
+  at: "2027-01-02T12:34:19Z"
 status: draft
 ---
 
