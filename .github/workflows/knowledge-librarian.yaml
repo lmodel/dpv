@@ -4,7 +4,8 @@ name: Knowledge Librarian
 # Karpathy rule): run the agent, validate, and open a review PR with whatever
 # changed. It NEVER pushes to the default branch and NEVER auto-merges; no changes
 # -> no PR; a scheduled week with nothing waiting for the librarian runs no
-# agent; and it is inert until KNOWLEDGE_LIBRARIAN_ENABLED is set to "true".
+# agent, except in a month's first seven days or on a domain host; and it is
+# inert until KNOWLEDGE_LIBRARIAN_ENABLED is set to "true".
 #
 # The schedule fires every day, and a scheduled run goes ahead on one weekday
 # of this repository's own: KNOWLEDGE_LIBRARIAN_DAY when it is set, else the
@@ -54,6 +55,12 @@ on:
   workflow_dispatch:
 
 permissions: {} # deny by default; each job requests only the scopes it needs
+
+# The size in bytes past which the librarian is asked to split a concept's
+# body. The agent's work list reads it in `refresh`, and the pen reads it in
+# `apply` too, so it is set for every job. Unset, it is 32768.
+env:
+  KNOWLEDGE_CONCEPT_BYTES: ${{ vars.KNOWLEDGE_CONCEPT_BYTES }}
 
 concurrency:
   group: knowledge-librarian
@@ -154,6 +161,19 @@ jobs:
       - name: Note when the run started
         id: clock
         run: echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # A KNOWLEDGE_CONCEPT_BYTES that is not a whole number above 0 leaves
+      # the limit at 32768. The work list and the pen say so on standard
+      # error, which the log of a later job holds at most, so each run says
+      # it here. The value is not printed.
+      - name: Check the size limit
+        run: |
+          case "${KNOWLEDGE_CONCEPT_BYTES:-}" in
+            "") exit 0 ;;
+            *[!0-9]*) ;;
+            *[1-9]*) exit 0 ;;
+          esac
+          echo "::warning::KNOWLEDGE_CONCEPT_BYTES is not a whole number above 0, so the limit stays at 32768 bytes. Set the repository variable to a number of bytes, or delete it."
 
       # A pull request this workflow opened comes from a branch of this
       # repository named knowledge-librarian/..., which `publish` pushes. Two
@@ -277,6 +297,8 @@ jobs:
         with:
           egress-policy: audit
 
+      # The full history and every branch: the work list compares commits, and
+      # reads the run records on the branch knowledge-run-records.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -391,7 +413,7 @@ jobs:
       # it). The sidecar's references/automation.md gives the full commands
       # for Copilot CLI and for Claude Code.
       #   1. Set KNOWLEDGE_LIBRARIAN_ENABLED to "true" to turn on the run.
-      #      Anything else (or unset) leaves this step skipped, a safe no-op.
+      #      Anything else (or unset) leaves this step skipped.
       #   2. Set AGENT_CLI to your non-interactive agent command; the wrapper
       #      appends -p "<prompt>", or follows AGENT_PROMPT_FLAG: another
       #      flag, or "arg" for an agent that takes the prompt as its last
@@ -413,17 +435,16 @@ jobs:
       #      concept behind each question readers asked. It costs one more
       #      agent call, and the pull request then carries the score.
       #
-      # What runs is fixed to the reviewed, in-repo wrapper below, not an arbitrary
-      # command string from a repo variable. So changing *what executes* goes
-      # through code review, not an unreviewed Settings edit.
+      # The agent step runs the in-repo wrapper below, and a change to the wrapper
+      # goes through code review. The agent command the wrapper runs is AGENT_CLI,
+      # which an admin can change in Settings with no review.
       #
       # Security rationale (human + automated reviewers): AGENT_CLI is trusted,
       # admin-set config (not untrusted input). The wrapper parses it into a quoted
       # argv array and runs it directly (no eval, no re-expansion), and only here,
       # in this read-only job (contents: read, no persisted credentials). A post-run
       # check fails if the agent writes anything but .lokf/patch.yaml, which the
-      # wrapper then applies with knowledge-apply.sh. Contained by design, not
-      # arbitrary execution.
+      # wrapper then applies with knowledge-apply.sh.
       #
       # What a person declined reaches knowledge-report.sh as a file, outside
       # the checkout: the pull requests of this workflow that were closed
@@ -439,9 +460,10 @@ jobs:
 
       # A scheduled run skips the agent when knowledge-report.sh finds nothing
       # waiting for it: no source moved since its concept's stamp, no note a
-      # person left since the librarian last looked, no concept without a
-      # stamp, no reader feedback. A run a person starts never skips. In a
-      # month's first seven days a scheduled run goes ahead regardless, since
+      # person left and no refutation recorded since the librarian last
+      # looked, no concept without a stamp, no reader feedback. A run a
+      # person starts never skips. In a month's first seven days a
+      # scheduled run goes ahead regardless, since
       # the work list never fetches a source given as a URL and names no file
       # the source map leaves out; so the librarian reads both monthly. On a
       # domain host, which carries knowledge-federation.yaml, every scheduled
@@ -538,12 +560,12 @@ jobs:
           # Scope to the bundle so tool artifacts (for example a fresh
           # .lokf/uv.lock from `uv sync`) never trigger a pull request by
           # themselves. Both of the bundle's names are listed. With
-          # ktl-sidecar's doorway link the second matches nothing, harmlessly.
-          # It still covers a host rearranged by hand into a real
-          # knowledge_bundle/ with .lokf/knowledge a link onto it, since a git
-          # pathspec never traverses a symlink. A name that does not exist in
-          # this repository is simply ignored. The patch file is what `apply`
-          # writes from, so a run that hands none on has nothing to propose.
+          # ktl-sidecar's doorway link the second matches nothing. It still
+          # covers a host rearranged by hand into a real knowledge_bundle/
+          # with .lokf/knowledge a link onto it, since a git pathspec never
+          # traverses a symlink. A name that does not exist in this repository
+          # is simply ignored. The patch file is what `apply` writes from, so
+          # a run that hands none on has nothing to propose.
           if [ -n "$(git status --porcelain -- .lokf/knowledge knowledge_bundle)" ] && [ -s "$RUNNER_TEMP/patch.yaml" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -592,6 +614,7 @@ jobs:
       conventions_outcome: ${{ steps.conventions.outcome }}
       pen_outcome: ${{ steps.pen.outcome }}
       patch_file: ${{ steps.digest.outputs.patch_file }}
+      stamped_at: ${{ steps.pen.outputs.stamped_at }}
     steps:
       - name: Harden the runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -660,10 +683,13 @@ jobs:
         run: |
           set -euo pipefail
           rm -f "$RUNNER_TEMP/handoff.txt"
-          if ! bash .lokf/scripts/knowledge-apply.sh --handoff "$RUNNER_TEMP/handoff.txt" "$RUNNER_TEMP/patch.yaml"; then
+          if ! bash .lokf/scripts/knowledge-apply.sh --handoff "$RUNNER_TEMP/handoff.txt" "$RUNNER_TEMP/patch.yaml" | tee "$RUNNER_TEMP/pen.txt"; then
             echo "::error::knowledge-apply.sh refused the agent's patch file on a clean checkout, so nothing was written. Its findings are above."
             exit 1
           fi
+          # The run record names the time the pen stamped, from the pen's last
+          # line, so the work list matches each event to this run exactly.
+          echo "stamped_at=$(sed -n 's/^OK - .* at \([0-9T:Z-]*\);.*$/\1/p' "$RUNNER_TEMP/pen.txt" | tail -n 1)" >> "$GITHUB_OUTPUT"
 
       - name: Validate the LOKF bundle
         id: validate-lokf
@@ -760,7 +786,7 @@ jobs:
         with:
           # The repository's scripts run over files the agent wrote before
           # anything is pushed, so the token stays off disk. The push step
-          # alone holds it, in the push address.
+          # holds it, in the push address.
           persist-credentials: false
 
       - name: Download the bundle patch
@@ -848,7 +874,7 @@ jobs:
                      -m "Automated Karpathy-rule pass. Review required - do not auto-merge."
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      # The job's token reaches this step alone, in the push address, as in
+      # The job's token reaches this step in the push address, as in
       # knowledge-sync.yaml. It runs nothing the repository holds. The address
       # names the server the workflow runs on, so GitHub Enterprise Server
       # works too.
@@ -1039,6 +1065,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
           RUN_WORK_LIST: ${{ needs.refresh.outputs.work_list }}
           RUN_PATCH_FILE: ${{ needs.apply.outputs.patch_file }}
+          RUN_STAMPED_AT: ${{ needs.apply.outputs.stamped_at }}
           # The skill ran from this repository's own skills/ where the
           # install step in `refresh` was skipped, under the same switch.
           RUN_SKILL_SOURCE: ${{ github.repository == 'noelmcloughlin/knowledge-trust-ladder' && 'repository' || 'package' }}
@@ -1078,9 +1105,9 @@ jobs:
   # and runs no repository code: it reads the one file `record` uploaded,
   # checks its name and size, and writes it through the API. The first
   # record starts the branch from the default branch, and a later run does
-  # not reset it, so each record adds a commit to the ones before. The
-  # ruleset "run records", which `ktl gh apply` creates, refuses the
-  # branch's deletion and a force push, and lets this job add a commit.
+  # not reset it. The ruleset "run records", which `ktl gh apply`
+  # creates, refuses the branch's deletion and a force push, and lets
+  # this job add a commit.
   keep:
     name: Add the run record to its branch (privileged, no agent)
     needs: [earlier, record]
