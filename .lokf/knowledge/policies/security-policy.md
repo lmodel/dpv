@@ -16,6 +16,9 @@ status: draft
 references:
   - https://w3id.org/lmodel/dpv/knowledge/workflows/semantic-release
   - https://w3id.org/lmodel/dpv/knowledge/workflows/knowledge-release
+verified:
+  - by: process:ktl-librarian
+    at: "2027-01-02T12:34:19Z"
 ---
 
 # Security policy

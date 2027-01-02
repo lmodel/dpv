@@ -12,23 +12,23 @@ term_status: accepted
 derivedFrom:
   - https://w3id.org/lmodel/dpv/knowledge/datasets/catalogue
 sources:
-  - id: readme.md
-    resource: README.md
-    title: Knowledge Trust Ladder (KTL)
+  - id: justfile
+    resource: .lokf/justfile
+    title: schema
   - id: test_catalogue.py
     resource: tests/test_catalogue.py
     title: test_a_record_holds_what_the_turtle_says
 generated:
   by: process:ktl-librarian
-  at: "2026-11-06T21:19:27Z"
+  at: "2027-01-02T12:34:19Z"
 status: draft
 ---
 
 # Marketing
 
-This concept shows how a host writes a DPV term in its bundle: its `type` is a kind, and its relations name DPV's terms by their CURIEs. `lokf validate` checks it against `.lokf/schema/dpv.yaml`.[^readme.md]
+This concept shows how a host writes a DPV term in its bundle: its `type` is a kind, and its relations name DPV's terms by their CURIEs. `lokf validate` checks it against `.lokf/schema/dpv.yaml`.[^justfile]
 
 The catalogue's own record of `dpv:Marketing` holds the same label and the same broader term.[^test_catalogue.py]
 
-[^readme.md]: README.md, Knowledge Trust Ladder (KTL)
+[^justfile]: .lokf/justfile, the `schema` line
 [^test_catalogue.py]: tests/test_catalogue.py, test_a_record_holds_what_the_turtle_says

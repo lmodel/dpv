@@ -16,6 +16,9 @@ generated:
 status: draft
 references:
   - https://w3id.org/lmodel/dpv/knowledge/policies/security-policy
+verified:
+  - by: process:ktl-librarian
+    at: "2027-01-02T12:34:19Z"
 ---
 
 # Lint and docs (lint-and-docs.yaml)
